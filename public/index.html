@@ -1,96 +1,326 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vercel + Go</title>
-    <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
-            background-color: #000000; color: #ffffff; line-height: 1.6; min-height: 100vh;
-            display: flex; flex-direction: column;
-        }
-        header { border-bottom: 1px solid #333333; padding: 0; }
-        nav { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; padding: 1rem 2rem; gap: 2rem; }
-        .logo { font-size: 1.25rem; font-weight: 600; color: #ffffff; text-decoration: none; }
-        .nav-links { display: flex; gap: 1.5rem; margin-left: auto; }
-        .nav-links a { text-decoration: none; color: #888888; padding: 0.5rem 1rem; border-radius: 6px; transition: all 0.2s ease; font-size: 0.875rem; font-weight: 500; }
-        .nav-links a:hover { color: #ffffff; background-color: #111111; }
-        main { flex: 1; max-width: 1200px; margin: 0 auto; padding: 4rem 2rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
-        .hero { margin-bottom: 3rem; }
-        .hero-code { margin-top: 2rem; width: 100%; max-width: 900px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-        .hero-code pre { background-color: #0a0a0a; border: 1px solid #333333; border-radius: 8px; padding: 1.5rem; text-align: left; grid-column: 1 / -1; }
-        h1 { font-size: 3rem; font-weight: 700; margin-bottom: 1rem; background: linear-gradient(to right, #ffffff, #888888); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-        .subtitle { font-size: 1.25rem; color: #888888; margin-bottom: 2rem; max-width: 600px; }
-        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; width: 100%; max-width: 900px; }
-        .card { background-color: #111111; border: 1px solid #333333; border-radius: 8px; padding: 1.5rem; transition: all 0.2s ease; text-align: left; }
-        .card:hover { border-color: #555555; transform: translateY(-2px); }
-        .card h3 { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem; color: #ffffff; }
-        .card p { color: #888888; font-size: 0.875rem; margin-bottom: 1rem; }
-        .card a { display: inline-flex; align-items: center; color: #ffffff; text-decoration: none; font-size: 0.875rem; font-weight: 500; padding: 0.5rem 1rem; background-color: #222222; border-radius: 6px; border: 1px solid #333333; transition: all 0.2s ease; }
-        .card a:hover { background-color: #333333; border-color: #555555; }
-        pre { background-color: #0a0a0a; border: 1px solid #333333; border-radius: 6px; padding: 1rem; overflow-x: auto; margin: 0; }
-        code { font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace; font-size: 0.85rem; line-height: 1.5; color: #ffffff; }
-        .keyword { color: #ff79c6; }
-        .string { color: #f1fa8c; }
-        .function { color: #50fa7b; }
-        .type { color: #8be9fd; }
-        .comment { color: #6272a4; }
-        @media (max-width: 768px) {
-            nav { padding: 1rem; flex-direction: column; gap: 1rem; }
-            .nav-links { margin-left: 0; }
-            main { padding: 2rem 1rem; }
-            h1 { font-size: 2rem; }
-            .hero-code { grid-template-columns: 1fr; }
-            .cards { grid-template-columns: 1fr; }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Psych! Group Night</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-    <header>
-        <nav>
-            <a href="/" class="logo">Vercel + Go</a>
-            <div class="nav-links">
-                <a href="/api/data">API</a>
-            </div>
-        </nav>
-    </header>
-    <main>
-        <div class="hero">
-            <h1>Vercel + Go</h1>
-            <div class="hero-code">
-                <pre><code><span class="keyword">package</span> main
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
-<span class="keyword">import</span> (
-    <span class="string">"encoding/json"</span>
-    <span class="string">"net/http"</span>
-    <span class="string">"os"</span>
-)
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M9 9.5C9 7.5 10.5 6 12.5 6C14.6 6 16 7.3 16 9.2C16 11 14.5 11.9 13.3 12.7C12.3 13.3 12 14 12 15.2V16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="12" cy="19.2" r="1.4" fill="#10B981"/>
+          </svg>
+        </span>
+        <span class="brand-name">Psych! Group</span>
+      </a>
 
-<span class="keyword">func</span> <span class="function">main</span>() {
-    mux := http.<span class="function">NewServeMux</span>()
-
-    mux.<span class="function">HandleFunc</span>(<span class="string">"/"</span>, <span class="keyword">func</span>(w <span class="type">http.ResponseWriter</span>, r *<span class="type">http.Request</span>) {
-        json.<span class="function">NewEncoder</span>(w).<span class="function">Encode</span>(<span class="keyword">map</span>[<span class="type">string</span>]<span class="type">string</span>{
-            <span class="string">"message"</span>: <span class="string">"Go on Vercel!"</span>,
-        })
-    })
-
-    port := os.<span class="function">Getenv</span>(<span class="string">"PORT"</span>)
-    http.<span class="function">ListenAndServe</span>(<span class="string">":"</span>+port, mux)
-}</code></pre>
-            </div>
+      <div id="topbar-actions" class="topbar-actions">
+        <div id="room-pill" class="room-pill hidden">
+          <span class="room-pill-label">Room</span>
+          <span id="room-pill-code" class="mono"></span>
+          <button id="copy-invite-btn" type="button" class="icon-btn" aria-label="Copy room invite link" title="Copy invite link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2"/>
+              <path d="M5 15H4C2.9 15 2 14.1 2 13V4C2 2.9 2.9 2 4 2H13C14.1 2 15 2.9 15 4V5" stroke="currentColor" stroke-width="2"/>
+            </svg>
+          </button>
         </div>
 
-        <div class="cards">
-            <div class="card">
-                <h3>Sample Data</h3>
-                <p>Access sample JSON data through our REST API. Perfect for testing and development purposes.</p>
-                <a href="/api/data">Get Data &rarr;</a>
-            </div>
+        <div id="user-pill" class="user-pill hidden">
+          <span id="user-avatar" class="avatar-dot" aria-hidden="true"></span>
+          <span id="user-name-label" class="user-name-label"></span>
+          <button id="sign-out-btn" type="button" class="btn btn-ghost btn-sm">Sign out</button>
         </div>
-    </main>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <div id="toast-region" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- State 0: Loading -->
+    <section id="view-loading" class="panel center-panel">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="muted">Connecting to game table…</p>
+    </section>
+
+    <!-- State 1: Missing Supabase Configuration -->
+    <section id="view-setup" class="panel narrow-panel hidden">
+      <div class="badge badge-warn">Supabase setup needed</div>
+      <h1>Connect your Supabase project</h1>
+      <p class="lead">
+        This multiplayer Psych! room uses Supabase for Google OAuth, Email login, Postgres room state, and Realtime updates for up to 10 players per room.
+      </p>
+      <div class="setup-steps">
+        <div class="setup-step">
+          <h2>1. Run the SQL migration</h2>
+          <p>Paste <code>supabase/migrations/20261213000001_psych_game.sql</code> into your Supabase SQL Editor and run it.</p>
+        </div>
+        <div class="setup-step">
+          <h2>2. Enable Google &amp; Email Auth</h2>
+          <p>In Supabase Dashboard → Authentication → Providers, enable <strong>Email</strong> and <strong>Google</strong>, and add this app URL to Redirect URLs.</p>
+        </div>
+        <div class="setup-step">
+          <h2>3. Add public keys</h2>
+          <p>Create <code>.env.local</code> in the project root (or set Vercel env vars) with:</p>
+          <pre><code>SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your-publishable-or-anon-key</code></pre>
+        </div>
+      </div>
+      <div class="question-preview">
+        <div class="section-header">
+          <h2>Static 10-Question Deck Preview</h2>
+          <span class="badge">10 questions · 10 players max</span>
+        </div>
+        <ol id="setup-question-list" class="question-preview-list"></ol>
+      </div>
+    </section>
+
+    <!-- State 2: Authentication (Google OAuth + Email) -->
+    <section id="view-auth" class="auth-layout hidden">
+      <div class="auth-hero">
+        <span class="badge badge-live">Private Group Edition · 10 Players / Room</span>
+        <h1>Bluff your friends. Roast the table.</h1>
+        <p class="lead">
+          Sign in with Google or email to host a 10-player room, answer 10 custom questions with your friends' names dropped right in, and vote on who nailed it.
+        </p>
+        <ul class="feature-list">
+          <li>
+            <span class="feature-dot" aria-hidden="true"></span>
+            <span>Up to <strong>10 players</strong> per room with live Realtime sync</span>
+          </li>
+          <li>
+            <span class="feature-dot" aria-hidden="true"></span>
+            <span><strong>10 static questions</strong> with live <code>{player}</code> name spotlights</span>
+          </li>
+          <li>
+            <span class="feature-dot" aria-hidden="true"></span>
+            <span>Anonymous voting — authors stay hidden until the reveal</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="panel auth-card">
+        <button id="google-auth-btn" type="button" class="btn btn-oauth btn-full">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="divider"><span>or use email</span></div>
+
+        <div class="tabs" role="tablist" aria-label="Email authentication mode">
+          <button id="tab-signin" type="button" class="tab active" role="tab" aria-selected="true">Sign in</button>
+          <button id="tab-signup" type="button" class="tab" role="tab" aria-selected="false">Create account</button>
+          <button id="tab-magic" type="button" class="tab" role="tab" aria-selected="false">Magic link</button>
+        </div>
+
+        <form id="auth-form" class="stack-form" novalidate>
+          <div id="auth-name-group" class="field hidden">
+            <label for="auth-display-name">Player name</label>
+            <input id="auth-display-name" name="displayName" type="text" maxlength="40" autocomplete="name" placeholder="Alex…">
+          </div>
+
+          <div class="field">
+            <label for="auth-email">Email address</label>
+            <input id="auth-email" name="email" type="email" autocomplete="email" spellcheck="false" required placeholder="alex@example.com…">
+          </div>
+
+          <div id="auth-password-group" class="field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters…">
+          </div>
+
+          <p id="auth-error" class="form-error hidden" role="alert"></p>
+
+          <button id="auth-submit-btn" type="submit" class="btn btn-primary btn-full">Sign in with email</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- State 3: Lobby Hub (Create or Join a Room) -->
+    <section id="view-lobby-hub" class="hub-grid hidden">
+      <div class="panel">
+        <div class="section-header">
+          <h2>Host a new room</h2>
+          <span class="badge">Max 10 players</span>
+        </div>
+        <p class="muted">Create a private room code and share the link with your group.</p>
+
+        <form id="create-room-form" class="stack-form">
+          <div class="field">
+            <label for="create-room-name">Room name</label>
+            <input id="create-room-name" name="roomName" type="text" maxlength="48" autocomplete="off" placeholder="Friday Night Table…" value="Friday Night Table">
+          </div>
+          <div class="field">
+            <label for="create-player-name">Your display name</label>
+            <input id="create-player-name" name="playerName" type="text" maxlength="40" autocomplete="name" required placeholder="Your name…">
+          </div>
+          <button id="create-room-btn" type="submit" class="btn btn-primary btn-full">Create Room</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="section-header">
+          <h2>Join a friend's room</h2>
+          <span class="badge badge-live">Live sync</span>
+        </div>
+        <p class="muted">Enter the 6-character code from whoever is hosting.</p>
+
+        <form id="join-room-form" class="stack-form">
+          <div class="field">
+            <label for="join-room-code">Room code</label>
+            <input id="join-room-code" name="roomCode" type="text" maxlength="8" autocomplete="off" spellcheck="false" class="mono uppercase-input" required placeholder="K7M9PQ…">
+          </div>
+          <div class="field">
+            <label for="join-player-name">Your display name</label>
+            <input id="join-player-name" name="playerName" type="text" maxlength="40" autocomplete="name" required placeholder="Your name…">
+          </div>
+          <button id="join-room-btn" type="submit" class="btn btn-secondary btn-full">Join Room</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- State 4: Active Game Room -->
+    <section id="view-room" class="room-layout hidden">
+      <div class="room-stage">
+        <div class="panel stage-card">
+          <div class="stage-meta">
+            <div>
+              <span id="room-title-label" class="room-title">Group Room</span>
+              <span id="room-phase-badge" class="badge">Lobby</span>
+            </div>
+            <div class="round-counter mono" id="round-counter">0 / 10</div>
+          </div>
+
+          <!-- Phase: Lobby -->
+          <div id="phase-lobby" class="phase-body">
+            <h1>Waiting for players</h1>
+            <p class="lead">
+              Share code <strong id="lobby-code-big" class="mono code-highlight"></strong> with your friends. Up to 10 players can sit at the table.
+            </p>
+            <div class="invite-box">
+              <input id="invite-url-input" type="text" readonly aria-label="Room invite URL">
+              <button id="lobby-copy-btn" type="button" class="btn btn-secondary">Copy Link</button>
+            </div>
+            <div id="lobby-host-controls" class="host-controls hidden">
+              <button id="start-game-btn" type="button" class="btn btn-primary btn-lg">Start Round 1 of 10</button>
+              <p id="lobby-min-players-note" class="muted small-note">Need at least 2 players seated to start.</p>
+            </div>
+            <p id="lobby-guest-wait" class="muted wait-note">Waiting for the host to start Round 1…</p>
+          </div>
+
+          <!-- Phase: Answering -->
+          <div id="phase-answering" class="phase-body hidden">
+            <div class="spotlight-pill">
+              <span>Spotlight player:</span>
+              <strong id="answering-target-name"></strong>
+            </div>
+            <h1 id="answering-question" class="prompt-heading"></h1>
+
+            <form id="answer-form" class="stack-form">
+              <div class="field">
+                <div class="field-row">
+                  <label for="answer-input">Your funniest answer</label>
+                  <span id="answer-char-count" class="mono muted">0 / 180</span>
+                </div>
+                <textarea id="answer-input" rows="3" maxlength="180" autocomplete="off" required placeholder="Write something only your group would laugh at…"></textarea>
+              </div>
+              <div class="action-row">
+                <button id="submit-answer-btn" type="submit" class="btn btn-primary">Lock In Answer</button>
+                <span id="answer-progress-label" class="muted mono">0 / 0 answered</span>
+              </div>
+            </form>
+
+            <div id="answering-locked-box" class="locked-callout hidden">
+              <div class="badge badge-live">Answer locked in</div>
+              <p id="locked-answer-preview" class="locked-preview"></p>
+              <p class="muted">Waiting for the rest of the group (<span id="locked-progress-count" class="mono"></span>)…</p>
+            </div>
+
+            <div id="answering-host-controls" class="host-bar hidden">
+              <button id="force-voting-btn" type="button" class="btn btn-secondary btn-sm">Lock Answers &amp; Start Voting</button>
+            </div>
+          </div>
+
+          <!-- Phase: Voting -->
+          <div id="phase-voting" class="phase-body hidden">
+            <div class="spotlight-pill">
+              <span>Vote for the best answer about</span>
+              <strong id="voting-target-name"></strong>
+            </div>
+            <h1 id="voting-question" class="prompt-heading"></h1>
+            <p class="muted">Authors are hidden until everyone votes. You cannot vote for your own answer.</p>
+
+            <div id="ballot-list" class="ballot-list" role="radiogroup" aria-label="Submitted answers"></div>
+
+            <div class="action-row">
+              <span id="vote-progress-label" class="muted mono">0 voted</span>
+              <div id="voting-host-controls" class="hidden">
+                <button id="force-reveal-btn" type="button" class="btn btn-secondary btn-sm">Reveal Votes Now</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Phase: Reveal -->
+          <div id="phase-reveal" class="phase-body hidden">
+            <div class="spotlight-pill">
+              <span>Round reveal · Spotlight:</span>
+              <strong id="reveal-target-name"></strong>
+            </div>
+            <h1 id="reveal-question" class="prompt-heading"></h1>
+
+            <div id="reveal-list" class="ballot-list"></div>
+
+            <div id="reveal-host-controls" class="host-bar hidden">
+              <button id="next-round-btn" type="button" class="btn btn-primary">Next Round</button>
+            </div>
+            <p id="reveal-guest-wait" class="muted wait-note">Waiting for the host to continue…</p>
+          </div>
+
+          <!-- Phase: Finished -->
+          <div id="phase-finished" class="phase-body hidden">
+            <div class="badge badge-live">10 Rounds Complete</div>
+            <h1>Final Group Standings</h1>
+            <p class="lead">Crown the group champion or run the deck back.</p>
+
+            <div id="podium-list" class="podium-list"></div>
+
+            <div id="finished-host-controls" class="host-bar hidden">
+              <button id="play-again-btn" type="button" class="btn btn-primary">Play Again (Reset Scores)</button>
+            </div>
+            <p id="finished-guest-wait" class="muted wait-note">Waiting for the host to start another game…</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: 10-Seat Roster & Live Scoreboard -->
+      <aside class="panel roster-panel" aria-label="Room players and scoreboard">
+        <div class="section-header">
+          <h2>Table Roster</h2>
+          <span id="roster-count-badge" class="badge mono">0 / 10</span>
+        </div>
+        <ul id="roster-list" class="roster-list"></ul>
+        <div class="roster-footer">
+          <button id="leave-room-btn" type="button" class="btn btn-danger-ghost btn-sm btn-full">Leave Room</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>

@@ -1,18 +1,22 @@
 package model
 
-type DataItem struct {
-	ID    int    `json:"id"`
-	Name  string `json:"name"`
-	Value int    `json:"value"`
+type Question struct {
+	ID     int    `json:"id"`
+	Prompt string `json:"prompt"`
 }
 
-type DataResponse struct {
-	Data      []DataItem `json:"data"`
-	Total     int        `json:"total"`
-	Timestamp string     `json:"timestamp"`
+type QuestionsResponse struct {
+	Questions   []Question `json:"questions"`
+	Total       int        `json:"total"`
+	MaxPlayers  int        `json:"maxPlayers"`
+	TotalRounds int        `json:"totalRounds"`
 }
 
-type ItemResponse struct {
-	Item      DataItem `json:"item"`
-	Timestamp string   `json:"timestamp"`
+type PublicConfigResponse struct {
+	SupabaseURL    string   `json:"supabaseUrl"`
+	SupabaseKey    string   `json:"supabaseKey"`
+	Configured     bool     `json:"configured"`
+	MaxPlayers     int      `json:"maxPlayers"`
+	TotalRounds    int      `json:"totalRounds"`
+	OAuthProviders []string `json:"oauthProviders"`
 }

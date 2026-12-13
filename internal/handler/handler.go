@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"io/fs"
 	"net/http"
-	"strings"
-	"time"
 
+	"vercel-go-starter/internal/config"
+	"vercel-go-starter/internal/game"
 	"vercel-go-starter/internal/model"
 )
 
@@ -24,9 +24,13 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(publicFS))))
 
 	mux.HandleFunc("/", h.handleIndex)
-	mux.HandleFunc("/favicon.ico", h.handleFavicon)
-	mux.HandleFunc("/api/data", h.handleGetData)
-	mux.HandleFunc("/api/items/", h.handleGetItem)
+	mux.HandleFunc("/styles.css", h.handleAsset("public/styles.css", "text/css; charset=utf-8"))
+	mux.HandleFunc("/app.js", h.handleAsset("public/app.js", "application/javascript; charset=utf-8"))
+	mux.HandleFunc("/favicon.ico", h.handleAsset("public/favicon.svg", "image/svg+xml"))
+	mux.HandleFunc("/favicon.svg", h.handleAsset("public/favicon.svg", "image/svg+xml"))
+	mux.HandleFunc("/api/config", h.handleConfig)
+	mux.HandleFunc("/api/questions", h.handleQuestions)
+	mux.HandleFunc("/api/health", h.handleHealth)
 }
 
 func (h *Handler) handleIndex(w http.ResponseWriter, r *http.Request) {
@@ -40,52 +44,71 @@ func (h *Handler) handleIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write(data)
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(data)
 }
 
-func (h *Handler) handleFavicon(w http.ResponseWriter, r *http.Request) {
-	data, err := h.assets.ReadFile("public/favicon.ico")
-	if err != nil {
-		w.WriteHeader(http.StatusNotFound)
+func (h *Handler) handleAsset(path, contentType string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		data, err := h.assets.ReadFile(path)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", contentType)
+		_, _ = w.Write(data)
+	}
+}
+
+func (h *Handler) handleConfig(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	w.Header().Set("Content-Type", "image/x-icon")
-	w.Write(data)
-}
 
-func (h *Handler) handleGetData(w http.ResponseWriter, r *http.Request) {
-	items := []model.DataItem{
-		{ID: 1, Name: "Sample Item 1", Value: 100},
-		{ID: 2, Name: "Sample Item 2", Value: 200},
-		{ID: 3, Name: "Sample Item 3", Value: 300},
-	}
+	supabaseURL := config.FirstEnv("SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL")
+	supabaseKey := config.FirstEnv(
+		"SUPABASE_PUBLISHABLE_KEY",
+		"SUPABASE_ANON_KEY",
+		"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+		"NEXT_PUBLIC_SUPABASE_ANON_KEY",
+	)
 
-	writeJSON(w, http.StatusOK, model.DataResponse{
-		Data:      items,
-		Total:     len(items),
-		Timestamp: time.Now().UTC().Format(time.RFC3339),
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, model.PublicConfigResponse{
+		SupabaseURL:    supabaseURL,
+		SupabaseKey:    supabaseKey,
+		Configured:     supabaseURL != "" && supabaseKey != "",
+		MaxPlayers:     game.MaxPlayersPerRoom,
+		TotalRounds:    game.TotalRounds,
+		OAuthProviders: []string{"google"},
 	})
 }
 
-func (h *Handler) handleGetItem(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimPrefix(r.URL.Path, "/api/items/")
-	if id == "" {
-		http.NotFound(w, r)
+func (h *Handler) handleQuestions(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	questions := game.StaticQuestions()
+	writeJSON(w, http.StatusOK, model.QuestionsResponse{
+		Questions:   questions,
+		Total:       len(questions),
+		MaxPlayers:  game.MaxPlayersPerRoom,
+		TotalRounds: game.TotalRounds,
+	})
+}
 
-	writeJSON(w, http.StatusOK, model.ItemResponse{
-		Item: model.DataItem{
-			ID:    1,
-			Name:  "Sample Item " + id,
-			Value: 100,
-		},
-		Timestamp: time.Now().UTC().Format(time.RFC3339),
+func (h *Handler) handleHealth(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":      "ok",
+		"maxPlayers":  game.MaxPlayersPerRoom,
+		"totalRounds": game.TotalRounds,
 	})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	_ = json.NewEncoder(w).Encode(v)
 }

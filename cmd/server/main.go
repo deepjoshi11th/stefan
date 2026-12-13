@@ -1,16 +1,19 @@
 package main
 
 import (
+	"log"
 	"net/http"
 	"os"
 
 	starter "vercel-go-starter"
+	"vercel-go-starter/internal/config"
 	"vercel-go-starter/internal/handler"
 )
 
 func main() {
-	mux := http.NewServeMux()
+	config.LoadDotEnv(".env.local", ".env")
 
+	mux := http.NewServeMux()
 	h := handler.New(starter.StaticFiles)
 	h.RegisterRoutes(mux)
 
@@ -19,5 +22,8 @@ func main() {
 		port = "3000"
 	}
 
-	http.ListenAndServe(":"+port, mux)
+	log.Printf("Psych group server listening on http://localhost:%s", port)
+	if err := http.ListenAndServe(":"+port, mux); err != nil {
+		log.Fatal(err)
+	}
 }
