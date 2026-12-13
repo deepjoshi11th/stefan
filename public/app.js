@@ -1,9 +1,12 @@
 (() => {
   'use strict';
 
+  const SAMPLE_PLAYERS = ['Aarav', 'Diya', 'Kabir', 'Meera', 'Rohan', 'Tara'];
+
   const state = {
     config: null,
     questions: [],
+    previewIndex: 0,
     supabase: null,
     session: null,
     authMode: 'signin', // 'signin' | 'signup' | 'magic'
@@ -30,11 +33,17 @@
     signOutBtn: document.getElementById('sign-out-btn'),
 
     viewLoading: document.getElementById('view-loading'),
-    viewSetup: document.getElementById('view-setup'),
-    setupQuestionList: document.getElementById('setup-question-list'),
-    viewAuth: document.getElementById('view-auth'),
+    viewLanding: document.getElementById('view-landing'),
     viewLobbyHub: document.getElementById('view-lobby-hub'),
     viewRoom: document.getElementById('view-room'),
+
+    previewTargetName: document.getElementById('preview-target-name'),
+    previewQuestion: document.getElementById('preview-question'),
+    shufflePreviewBtn: document.getElementById('shuffle-preview-btn'),
+    landingQuestionList: document.getElementById('landing-question-list'),
+
+    authCardReady: document.getElementById('auth-card-ready'),
+    authCardSetup: document.getElementById('auth-card-setup'),
 
     googleAuthBtn: document.getElementById('google-auth-btn'),
     tabSignin: document.getElementById('tab-signin'),
@@ -125,7 +134,7 @@
   }
 
   function showView(viewEl) {
-    [els.viewLoading, els.viewSetup, els.viewAuth, els.viewLobbyHub, els.viewRoom].forEach((v) => {
+    [els.viewLoading, els.viewLanding, els.viewLobbyHub, els.viewRoom].forEach((v) => {
       v.classList.toggle('hidden', v !== viewEl);
     });
   }
@@ -182,23 +191,6 @@
     if (mode === 'magic') els.authSubmitBtn.textContent = 'Send magic link';
   }
 
-  function renderSetupPreview() {
-    els.setupQuestionList.innerHTML = '';
-    state.questions.forEach((q) => {
-      const li = document.createElement('li');
-      const parts = q.prompt.split('{player}');
-      parts.forEach((part, idx) => {
-        li.appendChild(document.createTextNode(part));
-        if (idx < parts.length - 1) {
-          const strong = document.createElement('strong');
-          strong.textContent = '{player}';
-          li.appendChild(strong);
-        }
-      });
-      els.setupQuestionList.appendChild(li);
-    });
-  }
-
   function renderFormattedQuestion(targetEl, template, playerName) {
     targetEl.innerHTML = '';
     const safeTemplate = template || '';
@@ -213,6 +205,49 @@
         targetEl.appendChild(span);
       }
     });
+  }
+
+  function renderLandingPreview() {
+    if (!state.questions.length) return;
+    const q = state.questions[state.previewIndex % state.questions.length];
+    const playerName = SAMPLE_PLAYERS[state.previewIndex % SAMPLE_PLAYERS.length];
+    els.previewTargetName.textContent = playerName;
+    renderFormattedQuestion(els.previewQuestion, q.prompt, playerName);
+  }
+
+  function renderLandingDeck() {
+    els.landingQuestionList.innerHTML = '';
+    state.questions.forEach((q, i) => {
+      const li = document.createElement('li');
+      li.className = 'deck-item';
+
+      const num = document.createElement('span');
+      num.className = 'deck-num';
+      num.textContent = String(i + 1).padStart(2, '0');
+      li.appendChild(num);
+
+      const text = document.createElement('span');
+      text.className = 'deck-text';
+      const parts = q.prompt.split('{player}');
+      parts.forEach((part, idx) => {
+        text.appendChild(document.createTextNode(part));
+        if (idx < parts.length - 1) {
+          const strong = document.createElement('strong');
+          strong.textContent = '{player}';
+          text.appendChild(strong);
+        }
+      });
+      li.appendChild(text);
+      els.landingQuestionList.appendChild(li);
+    });
+  }
+
+  function showLanding(configured) {
+    renderLandingPreview();
+    renderLandingDeck();
+    els.authCardReady.classList.toggle('hidden', !configured);
+    els.authCardSetup.classList.toggle('hidden', configured);
+    showView(els.viewLanding);
   }
 
   function formatInviteUrl(code) {
@@ -597,7 +632,7 @@
     state.restoreInFlight = (async () => {
       const uid = state.session && state.session.user && state.session.user.id;
       if (!uid) {
-        showView(els.viewAuth);
+        showLanding(Boolean(state.config && state.config.configured));
         return;
       }
 
@@ -675,6 +710,12 @@
   }
 
   function wireEvents() {
+    els.shufflePreviewBtn.addEventListener('click', () => {
+      if (!state.questions.length) return;
+      state.previewIndex = (state.previewIndex + 1) % state.questions.length;
+      renderLandingPreview();
+    });
+
     els.tabSignin.addEventListener('click', () => setAuthMode('signin'));
     els.tabSignup.addEventListener('click', () => setAuthMode('signup'));
     els.tabMagic.addEventListener('click', () => setAuthMode('magic'));
@@ -750,7 +791,7 @@
       await state.supabase.auth.signOut();
       state.session = null;
       renderTopbar();
-      showView(els.viewAuth);
+      showLanding(Boolean(state.config && state.config.configured));
     });
 
     els.createRoomForm.addEventListener('submit', async (e) => {
@@ -904,8 +945,7 @@
     }
 
     if (!state.config || !state.config.configured) {
-      renderSetupPreview();
-      showView(els.viewSetup);
+      showLanding(false);
       return;
     }
 
@@ -930,7 +970,7 @@
       } else if (event === 'SIGNED_OUT') {
         detachRoom().then(() => {
           renderTopbar();
-          showView(els.viewAuth);
+          showLanding(true);
         });
       }
     });
@@ -938,7 +978,7 @@
     const { data, error } = await state.supabase.auth.getSession();
     if (error) {
       showToast(error.message, 'error');
-      showView(els.viewAuth);
+      showLanding(true);
       return;
     }
 
@@ -947,7 +987,7 @@
     if (state.session) {
       await restoreActiveRoomOrHub();
     } else {
-      showView(els.viewAuth);
+      showLanding(true);
     }
   }
 
