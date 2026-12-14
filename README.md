@@ -10,9 +10,18 @@ Visit the [Go documentation](https://pkg.go.dev/net/http) to learn more.
 
 ## Getting Started
 
-Make sure you have Go installed. If not, install it from [go.dev](https://go.dev/dl/).
+Make sure you have Go (1.26+) and Node.js (22+) installed.
 
-Build the project:
+Build the React 19 + TypeScript frontend into `public/` (embedded by Go):
+
+```bash
+cd frontend
+npm install
+npm run build
+cd ..
+```
+
+Build the Go server:
 
 ```bash
 go build ./cmd/server
@@ -20,13 +29,17 @@ go build ./cmd/server
 
 ## Running Locally
 
-Start the development server on http://localhost:3000
+Start the Go backend on http://localhost:3000:
 
 ```bash
 go run ./cmd/server
 ```
 
-When you make changes to your project, restart the server to see your changes.
+Optionally run the Vite dev server with HMR (proxying `/api` to `:3000`):
+
+```bash
+cd frontend && npm run dev
+```
 
 ## Deploying to Vercel
 

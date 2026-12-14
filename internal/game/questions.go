@@ -1,34 +1,64 @@
 package game
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
 	"strings"
+	"time"
 
 	"vercel-go-starter/internal/model"
 )
 
 const (
+	MinPlayersPerRoom = 4
 	MaxPlayersPerRoom = 10
 	TotalRounds       = 10
 )
 
-var staticQuestions = []model.Question{
-	{ID: 1, Prompt: "If {player} were arrested at 2 AM, what would the police report say?"},
-	{ID: 2, Prompt: "What is the one thing {player} would embarrassingly spend their lottery winnings on?"},
-	{ID: 3, Prompt: "If {player} had a warning label on their forehead, what would it read?"},
-	{ID: 4, Prompt: "What is {player}'s most questionable 3 AM search history entry?"},
-	{ID: 5, Prompt: "If {player} got kicked out of the group chat, what message caused it?"},
-	{ID: 6, Prompt: "What reality TV show would {player} get eliminated from on Day 1, and why?"},
-	{ID: 7, Prompt: "What would the title of {player}'s wildly exaggerated autobiography be?"},
-	{ID: 8, Prompt: "If {player} became CEO of a startup tomorrow, what useless product would they pitch?"},
-	{ID: 9, Prompt: "What petty reason would make {player} walk out of a first date immediately?"},
-	{ID: 10, Prompt: "When {player} texts \"I'm 5 minutes away,\" what are they actually doing right now?"},
-}
+var defaultHTTPClient = &http.Client{Timeout: 4 * time.Second}
 
-// StaticQuestions returns a copy of the 10 fixed Psych questions with {player} placeholders.
-func StaticQuestions() []model.Question {
-	out := make([]model.Question, len(staticQuestions))
-	copy(out, staticQuestions)
-	return out
+// FetchQuestionsFromSupabase queries active prestored questions from the Supabase public.questions table via PostgREST.
+func FetchQuestionsFromSupabase(ctx context.Context, supabaseURL, supabaseKey string, client *http.Client) ([]model.Question, error) {
+	baseURL := strings.TrimRight(strings.TrimSpace(supabaseURL), "/")
+	key := strings.TrimSpace(supabaseKey)
+	if baseURL == "" || key == "" {
+		return nil, errors.New("supabase credentials not configured")
+	}
+	if client == nil {
+		client = defaultHTTPClient
+	}
+
+	endpoint := baseURL + "/rest/v1/questions?select=id,prompt&is_active=eq.true&order=sort_order.asc,id.asc"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, fmt.Errorf("build supabase questions request: %w", err)
+	}
+	req.Header.Set("apikey", key)
+	req.Header.Set("Authorization", "Bearer "+key)
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("query supabase questions: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("supabase questions returned status %d", resp.StatusCode)
+	}
+
+	var questions []model.Question
+	if err := json.NewDecoder(resp.Body).Decode(&questions); err != nil {
+		return nil, fmt.Errorf("decode supabase questions: %w", err)
+	}
+	if len(questions) == 0 {
+		return nil, errors.New("supabase questions table returned 0 active rows")
+	}
+
+	return questions, nil
 }
 
 // FormatQuestion substitutes {player} placeholders with the target player's display name.
