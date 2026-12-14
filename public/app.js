@@ -1,48 +1,55 @@
 (() => {
   'use strict';
 
-  const PREVIEW_SCENES = [
+  const DEMO_ROUNDS = [
     {
       player: 'Aarav',
-      reply1: '“Tried to pay a parking ticket in crypto and argued with the meter.”',
-      author1: 'Diya',
-      reply2: '“Ordered 40 samosas to a library study room at 1:45 AM.”',
-      author2: 'Kabir',
+      answers: [
+        { text: 'Tried to pay a parking ticket in crypto and argued with the meter.', author: 'Diya', baseVotes: 4 },
+        { text: 'Ordered 40 samosas to a silent library study room at 1:45 AM.', author: 'Kabir', baseVotes: 2 },
+        { text: 'Started directing traffic outside a Taco Bell drive-thru.', author: 'Meera', baseVotes: 1 },
+      ],
     },
     {
       player: 'Diya',
-      reply1: '“Buys a neon pink golf cart just for grocery runs.”',
-      author1: 'Meera',
-      reply2: '“Hires a personal hype-man to introduce them at brunch.”',
-      author2: 'Rohan',
+      answers: [
+        { text: 'Buys a neon pink golf cart strictly for grocery runs.', author: 'Meera', baseVotes: 3 },
+        { text: 'Hires a personal hype-man to introduce them at Sunday brunch.', author: 'Rohan', baseVotes: 4 },
+        { text: 'Rents out a billboard just to reply to a friend’s meme.', author: 'Aarav', baseVotes: 1 },
+      ],
     },
     {
       player: 'Kabir',
-      reply1: '“Caution: Will turn a 5-minute story into a 45-minute TED Talk.”',
-      author1: 'Tara',
-      reply2: '“Do not ask about their spreadsheet for rating airport lounges.”',
-      author2: 'Aarav',
-    },
-    {
-      player: 'Meera',
-      reply1: '“‘Can dogs recognize when you’re pretending to throw the ball?’”',
-      author1: 'Rohan',
-      reply2: '“‘How many pillows is legally too many for one couch?’”',
-      author2: 'Diya',
+      answers: [
+        { text: 'Caution: Will turn a 2-minute story into a 45-minute TED Talk.', author: 'Tara', baseVotes: 4 },
+        { text: 'Do not mention their spreadsheet for rating airport lounges.', author: 'Aarav', baseVotes: 2 },
+        { text: 'Powered entirely by iced coffee and bad timing.', author: 'Diya', baseVotes: 2 },
+      ],
     },
     {
       player: 'Rohan',
-      reply1: '“Sent a 4-minute voice note that was just crunching chips.”',
-      author1: 'Kabir',
-      reply2: '“Replied ‘k’ to someone’s 6-paragraph life update.”',
-      author2: 'Tara',
+      answers: [
+        { text: 'Sent a 4-minute voice note that was just crunching chips.', author: 'Kabir', baseVotes: 5 },
+        { text: 'Replied “k” to someone’s 6-paragraph life update.', author: 'Tara', baseVotes: 2 },
+        { text: 'Added their mom to the weekend trip group chat by mistake.', author: 'Meera', baseVotes: 1 },
+      ],
     },
   ];
+
+  const SPARK_COLORS = ['#f2a93b', '#f46b6b', '#34d399', '#f5f2eb'];
 
   const state = {
     config: null,
     questions: [],
-    previewIndex: 0,
+    demoIndex: 0,
+    demoScore: 0,
+    demoCombo: 0,
+    demoVoted: false,
+    demoAutoTimer: null,
+    demoIdleTweens: [],
+    ambientStarted: false,
+    landingAnimated: false,
+    isDealing: false,
     supabase: null,
     session: null,
     authMode: 'signin', // 'signin' | 'signup' | 'magic'
@@ -53,8 +60,6 @@
     channel: null,
     lastBallotKey: '',
     restoreInFlight: null,
-    landingAnimated: false,
-    isDealing: false,
     mm: null,
   };
 
@@ -63,6 +68,7 @@
 
   const els = {
     toast: document.getElementById('toast-region'),
+    navLoginLink: document.getElementById('nav-login-link'),
     roomPill: document.getElementById('room-pill'),
     roomPillCode: document.getElementById('room-pill-code'),
     copyInviteBtn: document.getElementById('copy-invite-btn'),
@@ -73,19 +79,21 @@
 
     viewLoading: document.getElementById('view-loading'),
     viewLanding: document.getElementById('view-landing'),
+    viewLogin: document.getElementById('view-login'),
     viewLobbyHub: document.getElementById('view-lobby-hub'),
     viewRoom: document.getElementById('view-room'),
 
-    previewCard: document.getElementById('preview-card'),
-    previewTargetName: document.getElementById('preview-target-name'),
-    previewQuestion: document.getElementById('preview-question'),
-    previewReply1: document.getElementById('preview-reply-1'),
-    previewAuthor1: document.getElementById('preview-author-1'),
-    previewReply2: document.getElementById('preview-reply-2'),
-    previewAuthor2: document.getElementById('preview-author-2'),
-    shufflePreviewBtn: document.getElementById('shuffle-preview-btn'),
-    authOfflineNote: document.getElementById('auth-offline-note'),
+    dealNextBtn: document.getElementById('deal-next-btn'),
+    demoTargetName: document.getElementById('demo-target-name'),
+    demoScoreValue: document.getElementById('demo-score-value'),
+    demoComboBadge: document.getElementById('demo-combo-badge'),
+    demoPromptWrap: document.getElementById('demo-prompt-wrap'),
+    demoPrompt: document.getElementById('demo-prompt'),
+    demoHint: document.getElementById('demo-hint'),
+    demoCardsGrid: document.getElementById('demo-cards-grid'),
+    burstLayer: document.getElementById('burst-layer'),
 
+    authOfflineNote: document.getElementById('auth-offline-note'),
     googleAuthBtn: document.getElementById('google-auth-btn'),
     tabSignin: document.getElementById('tab-signin'),
     tabSignup: document.getElementById('tab-signup'),
@@ -166,6 +174,10 @@
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  function hasGSAP() {
+    return typeof window.gsap !== 'undefined' && !prefersReducedMotion();
+  }
+
   function showToast(message, type = 'info') {
     if (!message) {
       els.toast.classList.add('hidden');
@@ -179,9 +191,12 @@
   }
 
   function showView(viewEl) {
-    [els.viewLoading, els.viewLanding, els.viewLobbyHub, els.viewRoom].forEach((v) => {
+    [els.viewLoading, els.viewLanding, els.viewLogin, els.viewLobbyHub, els.viewRoom].forEach((v) => {
       v.classList.toggle('hidden', v !== viewEl);
     });
+    if (viewEl !== els.viewLanding) {
+      clearDemoAutoTimer();
+    }
   }
 
   function getUserDisplayName(user) {
@@ -198,6 +213,9 @@
 
   function renderTopbar() {
     const user = state.session && state.session.user;
+    const onLoginPage = window.location.pathname === '/login';
+    els.navLoginLink.classList.toggle('hidden', Boolean(user) || onLoginPage);
+
     if (user) {
       const name = getUserDisplayName(user);
       els.userAvatar.textContent = name.charAt(0).toUpperCase();
@@ -252,119 +270,435 @@
     });
   }
 
-  function renderLandingPreview() {
-    if (!state.questions.length) return;
-    const q = state.questions[state.previewIndex % state.questions.length];
-    const scene = PREVIEW_SCENES[state.previewIndex % PREVIEW_SCENES.length];
-    els.previewTargetName.textContent = scene.player;
-    renderFormattedQuestion(els.previewQuestion, q.prompt, scene.player);
-    els.previewReply1.textContent = scene.reply1;
-    els.previewAuthor1.textContent = scene.author1;
-    els.previewReply2.textContent = scene.reply2;
-    els.previewAuthor2.textContent = scene.author2;
+  /* ===========================================================
+     Ambient & Playable Demo Animations (GSAP)
+     =========================================================== */
+
+  function startAmbientLights() {
+    if (state.ambientStarted || !hasGSAP()) return;
+    state.ambientStarted = true;
+
+    window.gsap.to('.orb-amber', {
+      x: 55,
+      y: 35,
+      scale: 1.12,
+      duration: 6.5,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+    window.gsap.to('.orb-coral', {
+      x: -45,
+      y: 50,
+      scale: 1.08,
+      duration: 7.5,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+    window.gsap.to('.orb-mint', {
+      x: 40,
+      y: -35,
+      scale: 1.15,
+      duration: 8.2,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
   }
 
-  function animateLandingEntrance() {
-    if (state.landingAnimated || typeof window.gsap === 'undefined') return;
-    state.landingAnimated = true;
+  function clearDemoAutoTimer() {
+    if (state.demoAutoTimer) {
+      clearTimeout(state.demoAutoTimer);
+      state.demoAutoTimer = null;
+    }
+  }
 
-    if (state.mm) state.mm.revert();
-    state.mm = window.gsap.matchMedia();
-    state.mm.add(
-      {
-        reduceMotion: '(prefers-reduced-motion: reduce)',
-      },
-      (context) => {
-        if (context.conditions.reduceMotion) return;
+  function killDemoIdleTweens() {
+    state.demoIdleTweens.forEach((t) => t.kill());
+    state.demoIdleTweens = [];
+  }
 
-        const tl = window.gsap.timeline({ defaults: { ease: 'power3.out' } });
-        tl.from('.gsap-hero-item', {
-          y: 22,
-          autoAlpha: 0,
-          duration: 0.55,
-          stagger: 0.08,
-          clearProps: 'transform',
-        })
-          .from(
-            '.stack-ghost-1, .stack-ghost-2',
-            {
-              scale: 0.96,
-              autoAlpha: 0,
-              duration: 0.45,
-              stagger: 0.06,
-              clearProps: 'transform',
-            },
-            '<0.15'
-          )
-          .from(
-            '.gsap-auth-card',
-            {
-              y: 24,
-              autoAlpha: 0,
-              duration: 0.55,
-              clearProps: 'transform',
-            },
-            '<0.08'
-          );
+  function scheduleAutoDemoAdvance(ms) {
+    clearDemoAutoTimer();
+    if (els.viewLanding.classList.contains('hidden')) return;
+    state.demoAutoTimer = setTimeout(() => {
+      if (els.viewLanding.classList.contains('hidden')) return;
+      if (!state.demoVoted) {
+        // Auto-tap the top card so first-time visitors see juicy action immediately
+        const cards = els.demoCardsGrid.querySelectorAll('.demo-card');
+        if (cards.length) {
+          handleDemoVote(0, cards[0], true);
+        }
+      } else {
+        dealNextDemoRound();
       }
+    }, ms);
+  }
+
+  function spawnSparkBurst(sourceEl, pointsLabel) {
+    if (!hasGSAP() || !sourceEl) return;
+    const rect = sourceEl.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.45;
+
+    // 1. Floating +100 pts pop
+    const pop = document.createElement('div');
+    pop.className = 'score-pop';
+    pop.textContent = pointsLabel;
+    pop.style.left = `${cx}px`;
+    pop.style.top = `${cy}px`;
+    document.body.appendChild(pop);
+
+    window.gsap.fromTo(
+      pop,
+      { xPercent: -50, yPercent: -50, scale: 0.5, autoAlpha: 0 },
+      {
+        y: -48,
+        scale: 1.15,
+        autoAlpha: 1,
+        duration: 0.35,
+        ease: 'back.out(2)',
+        onComplete: () => {
+          window.gsap.to(pop, {
+            y: -76,
+            autoAlpha: 0,
+            duration: 0.45,
+            ease: 'power2.in',
+            onComplete: () => pop.remove(),
+          });
+        },
+      }
+    );
+
+    // 2. Radial confetti sparks
+    for (let i = 0; i < 14; i++) {
+      const spark = document.createElement('span');
+      spark.className = 'spark-dot';
+      spark.style.backgroundColor = SPARK_COLORS[i % SPARK_COLORS.length];
+      spark.style.left = `${cx}px`;
+      spark.style.top = `${cy}px`;
+      els.burstLayer.appendChild(spark);
+
+      const angle = (Math.PI * 2 * i) / 14 + window.gsap.utils.random(-0.2, 0.2);
+      const dist = window.gsap.utils.random(55, 130);
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist - 18;
+
+      window.gsap.fromTo(
+        spark,
+        { x: 0, y: 0, scale: window.gsap.utils.random(0.9, 1.4), rotation: 0, autoAlpha: 1 },
+        {
+          x: dx,
+          y: dy + 28,
+          rotation: window.gsap.utils.random(-220, 220),
+          scale: 0.4,
+          duration: window.gsap.utils.random(0.65, 0.9),
+          ease: 'power3.out',
+        }
+      );
+      window.gsap.to(spark, {
+        autoAlpha: 0,
+        duration: 0.3,
+        delay: 0.35,
+        ease: 'power2.in',
+        onComplete: () => spark.remove(),
+      });
+    }
+  }
+
+  function animateScoreRollup(targetScore) {
+    if (!hasGSAP()) {
+      els.demoScoreValue.textContent = String(targetScore);
+      return;
+    }
+    const counter = { val: Number(els.demoScoreValue.textContent) || 0 };
+    window.gsap.to(counter, {
+      val: targetScore,
+      duration: 0.55,
+      ease: 'power2.out',
+      onUpdate: () => {
+        els.demoScoreValue.textContent = String(Math.round(counter.val));
+      },
+    });
+    window.gsap.fromTo(
+      els.demoScoreValue,
+      { scale: 1.35 },
+      { scale: 1, duration: 0.4, ease: 'back.out(2)', clearProps: 'transform' }
     );
   }
 
-  function dealNextPreviewCard() {
-    if (!state.questions.length || state.isDealing) return;
+  function handleDemoVote(chosenIdx, cardEl, isAuto = false) {
+    if (state.demoVoted) return;
+    state.demoVoted = true;
+    killDemoIdleTweens();
+    clearDemoAutoTimer();
 
-    if (typeof window.gsap === 'undefined' || prefersReducedMotion()) {
-      state.previewIndex = (state.previewIndex + 1) % state.questions.length;
-      renderLandingPreview();
+    const round = DEMO_ROUNDS[state.demoIndex % DEMO_ROUNDS.length];
+    const cards = Array.from(els.demoCardsGrid.querySelectorAll('.demo-card'));
+    const totalVotes = round.answers.reduce((sum, a, idx) => sum + a.baseVotes + (idx === chosenIdx ? 1 : 0), 0);
+
+    const pointsEarned = isAuto ? 100 : 100 + Math.min(state.demoCombo, 3) * 50;
+    if (!isAuto) {
+      state.demoCombo += 1;
+    }
+    state.demoScore += pointsEarned;
+
+    if (state.demoCombo >= 2) {
+      els.demoComboBadge.textContent = `${state.demoCombo}x Streak`;
+      els.demoComboBadge.classList.remove('hidden');
+      if (hasGSAP()) {
+        window.gsap.fromTo(els.demoComboBadge, { scale: 0.6 }, { scale: 1, duration: 0.35, ease: 'back.out(2)', clearProps: 'transform' });
+      }
+    }
+
+    els.demoHint.textContent = isAuto
+      ? 'Auto-preview: tap any card yourself or deal the next round!'
+      : 'Authors revealed. Dealing next prompt shortly…';
+
+    animateScoreRollup(state.demoScore);
+    spawnSparkBurst(cardEl, `+${pointsEarned} pts`);
+
+    cards.forEach((btn, idx) => {
+      const answer = round.answers[idx];
+      const votes = answer.baseVotes + (idx === chosenIdx ? 1 : 0);
+      const ratio = totalVotes > 0 ? votes / totalVotes : 0;
+
+      btn.disabled = true;
+      btn.classList.add('is-revealed');
+      if (idx === chosenIdx) btn.classList.add('is-picked');
+
+      const authorEl = btn.querySelector('.demo-card-author');
+      const votesEl = btn.querySelector('.demo-card-votes');
+      const barEl = btn.querySelector('.demo-card-bar');
+      if (authorEl) authorEl.textContent = `By ${answer.author}`;
+      if (votesEl) votesEl.textContent = `${votes} ${votes === 1 ? 'vote' : 'votes'}`;
+
+      if (hasGSAP()) {
+        if (idx === chosenIdx) {
+          window.gsap
+            .timeline({ overwrite: 'auto' })
+            .to(btn, { scale: 0.96, duration: 0.08, ease: 'power1.in' })
+            .to(btn, { scale: 1.02, duration: 0.16, ease: 'power2.out' })
+            .to(btn, { scale: 1, duration: 0.28, ease: 'elastic.out(1, 0.45)', clearProps: 'transform' });
+        }
+        if (barEl) {
+          window.gsap.to(barEl, { scaleX: Math.max(ratio, 0.12), duration: 0.55, ease: 'power3.out' });
+        }
+      } else if (barEl) {
+        barEl.style.transform = `scaleX(${Math.max(ratio, 0.12)})`;
+      }
+    });
+
+    scheduleAutoDemoAdvance(3200);
+  }
+
+  function renderDemoRound(animateDeal = true) {
+    state.demoVoted = false;
+    killDemoIdleTweens();
+
+    const q = state.questions.length
+      ? state.questions[state.demoIndex % state.questions.length]
+      : { prompt: 'If {player} were arrested at 2 AM, what would the police report say?' };
+    const round = DEMO_ROUNDS[state.demoIndex % DEMO_ROUNDS.length];
+
+    els.demoTargetName.textContent = round.player;
+    renderFormattedQuestion(els.demoPrompt, q.prompt, round.player);
+    els.demoHint.textContent = 'Tap a card below to vote and trigger the reveal';
+    els.demoCardsGrid.innerHTML = '';
+
+    round.answers.forEach((ans, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'demo-card';
+
+      const bar = document.createElement('span');
+      bar.className = 'demo-card-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      btn.appendChild(bar);
+
+      const textDiv = document.createElement('div');
+      textDiv.className = 'demo-card-text';
+      textDiv.textContent = `“${ans.text}”`;
+      btn.appendChild(textDiv);
+
+      const foot = document.createElement('div');
+      foot.className = 'demo-card-foot';
+
+      const authorSpan = document.createElement('span');
+      authorSpan.className = 'demo-card-author';
+      authorSpan.textContent = 'Author hidden · Tap to vote';
+      foot.appendChild(authorSpan);
+
+      const votesSpan = document.createElement('span');
+      votesSpan.className = 'demo-card-votes mono';
+      votesSpan.textContent = '';
+      foot.appendChild(votesSpan);
+
+      btn.appendChild(foot);
+      btn.addEventListener('click', () => handleDemoVote(idx, btn, false));
+      els.demoCardsGrid.appendChild(btn);
+    });
+
+    if (animateDeal && hasGSAP()) {
+      const cards = els.demoCardsGrid.querySelectorAll('.demo-card');
+      const tl = window.gsap.timeline({
+        overwrite: 'auto',
+        onComplete: () => {
+          // Subtle living float on cards while waiting for tap
+          cards.forEach((c, idx) => {
+            const tween = window.gsap.to(c, {
+              y: idx % 2 === 0 ? -3 : 3,
+              duration: 2.1 + idx * 0.25,
+              repeat: -1,
+              yoyo: true,
+              ease: 'sine.inOut',
+            });
+            state.demoIdleTweens.push(tween);
+          });
+        },
+      });
+
+      tl.fromTo(
+        els.demoPromptWrap,
+        { y: 16, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.35, ease: 'power3.out', clearProps: 'transform' }
+      ).fromTo(
+        cards,
+        { y: 26, rotation: 1.5, scale: 0.94, autoAlpha: 0 },
+        {
+          y: 0,
+          rotation: 0,
+          scale: 1,
+          autoAlpha: 1,
+          duration: 0.45,
+          stagger: 0.08,
+          ease: 'back.out(1.45)',
+          clearProps: 'transform',
+        },
+        '<0.1'
+      );
+    }
+
+    scheduleAutoDemoAdvance(3800);
+  }
+
+  function dealNextDemoRound() {
+    if (state.isDealing) return;
+    clearDemoAutoTimer();
+    killDemoIdleTweens();
+
+    if (!hasGSAP()) {
+      state.demoIndex = (state.demoIndex + 1) % DEMO_ROUNDS.length;
+      renderDemoRound(false);
       return;
     }
 
     state.isDealing = true;
-    const tl = window.gsap.timeline({
-      overwrite: 'auto',
-      onComplete: () => {
-        state.isDealing = false;
-      },
-    });
+    const cards = els.demoCardsGrid.querySelectorAll('.demo-card');
+    window.gsap
+      .timeline({
+        overwrite: 'auto',
+        onComplete: () => {
+          state.isDealing = false;
+        },
+      })
+      .to([els.demoPromptWrap, cards], {
+        x: -30,
+        rotation: -1.8,
+        autoAlpha: 0,
+        duration: 0.2,
+        stagger: 0.03,
+        ease: 'power2.in',
+        onComplete: () => {
+          state.demoIndex = (state.demoIndex + 1) % DEMO_ROUNDS.length;
+          window.gsap.set(els.demoPromptWrap, { x: 0, rotation: 0 });
+          renderDemoRound(true);
+        },
+      });
+  }
 
-    tl.to(els.previewCard, {
-      x: -22,
-      y: -8,
-      rotation: -2.2,
+  function animateLandingHero() {
+    startAmbientLights();
+    if (state.landingAnimated || !hasGSAP()) return;
+    state.landingAnimated = true;
+
+    const tl = window.gsap.timeline({ defaults: { ease: 'power3.out' } });
+    tl.from('.gsap-intro', {
+      y: 26,
       autoAlpha: 0,
-      duration: 0.18,
-      ease: 'power2.in',
-      onComplete: () => {
-        state.previewIndex = (state.previewIndex + 1) % state.questions.length;
-        renderLandingPreview();
-      },
-    }).fromTo(
-      els.previewCard,
-      { x: 24, y: 12, rotation: 2.2, autoAlpha: 0, scale: 0.98 },
+      duration: 0.6,
+      stagger: 0.09,
+      clearProps: 'transform',
+    }).from(
+      '.gsap-table',
       {
-        x: 0,
-        y: 0,
-        rotation: 0,
-        autoAlpha: 1,
-        scale: 1,
-        duration: 0.34,
-        ease: 'back.out(1.4)',
+        y: 30,
+        scale: 0.96,
+        autoAlpha: 0,
+        duration: 0.65,
+        ease: 'back.out(1.25)',
         clearProps: 'transform',
-      }
+      },
+      '<0.12'
     );
   }
 
-  function showLanding(configured) {
-    renderLandingPreview();
+  /* ===========================================================
+     Navigation & Routing (/ vs /login)
+     =========================================================== */
+
+  function showLanding() {
+    renderTopbar();
+    showView(els.viewLanding);
+    renderDemoRound(true);
+    animateLandingHero();
+  }
+
+  function showLogin() {
+    const configured = Boolean(state.config && state.config.configured);
     els.authOfflineNote.classList.toggle('hidden', configured);
     els.googleAuthBtn.disabled = !configured;
     els.authSubmitBtn.disabled = !configured;
-    showView(els.viewLanding);
-    animateLandingEntrance();
+    renderTopbar();
+    showView(els.viewLogin);
+    startAmbientLights();
+    if (hasGSAP()) {
+      window.gsap.fromTo(
+        '.login-shell',
+        { y: 20, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.42, ease: 'power3.out', clearProps: 'transform' }
+      );
+    }
   }
+
+  function navigateTo(path) {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    const user = state.session && state.session.user;
+    if (path === '/login') {
+      if (user) {
+        restoreActiveRoomOrHub();
+      } else {
+        showLogin();
+      }
+      return;
+    }
+    if (user) {
+      restoreActiveRoomOrHub();
+    } else {
+      showLanding();
+    }
+  }
+
+  /* ===========================================================
+     Multiplayer Room Logic
+     =========================================================== */
 
   function formatInviteUrl(code) {
     const url = new URL(window.location.href);
+    url.pathname = '/';
     url.search = '';
     url.hash = '';
     url.searchParams.set('room', code);
@@ -443,15 +777,15 @@
   }
 
   function animateBallotEntrance(container) {
-    if (typeof window.gsap === 'undefined' || prefersReducedMotion()) return;
+    if (!hasGSAP()) return;
     const cards = container.querySelectorAll('.ballot-card');
     if (!cards.length) return;
     window.gsap.from(cards, {
-      y: 12,
+      y: 14,
       autoAlpha: 0,
-      duration: 0.32,
+      duration: 0.34,
       stagger: 0.05,
-      ease: 'power2.out',
+      ease: 'back.out(1.2)',
       clearProps: 'transform',
     });
   }
@@ -744,6 +1078,9 @@
   }
 
   function renderHub() {
+    if (window.location.pathname === '/login') {
+      window.history.replaceState({}, '', '/');
+    }
     renderTopbar();
     const defaultName = getUserDisplayName(state.session && state.session.user);
     if (!els.createPlayerName.value) els.createPlayerName.value = defaultName;
@@ -761,7 +1098,8 @@
     state.restoreInFlight = (async () => {
       const uid = state.session && state.session.user && state.session.user.id;
       if (!uid) {
-        showLanding(Boolean(state.config && state.config.configured));
+        if (window.location.pathname === '/login') showLogin();
+        else showLanding();
         return;
       }
 
@@ -839,7 +1177,21 @@
   }
 
   function wireEvents() {
-    els.shufflePreviewBtn.addEventListener('click', dealNextPreviewCard);
+    document.querySelectorAll('[data-nav]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const targetPath = link.getAttribute('data-nav');
+        if (!targetPath) return;
+        e.preventDefault();
+        navigateTo(targetPath);
+      });
+    });
+
+    window.addEventListener('popstate', () => {
+      navigateTo(window.location.pathname);
+    });
+
+    els.dealNextBtn.addEventListener('click', dealNextDemoRound);
 
     els.tabSignin.addEventListener('click', () => setAuthMode('signin'));
     els.tabSignup.addEventListener('click', () => setAuthMode('signup'));
@@ -851,7 +1203,7 @@
       const { error } = await state.supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin + window.location.pathname,
+          redirectTo: window.location.origin + '/',
         },
       });
       if (error) {
@@ -880,7 +1232,7 @@
         if (state.authMode === 'magic') {
           const { error } = await state.supabase.auth.signInWithOtp({
             email,
-            options: { emailRedirectTo: window.location.origin + window.location.pathname },
+            options: { emailRedirectTo: window.location.origin + '/' },
           });
           if (error) throw error;
           showToast(`Magic sign-in link sent to ${email}. Check your inbox.`, 'success');
@@ -891,7 +1243,7 @@
             password,
             options: {
               data: { full_name: displayName || email.split('@')[0] },
-              emailRedirectTo: window.location.origin + window.location.pathname,
+              emailRedirectTo: window.location.origin + '/',
             },
           });
           if (error) throw error;
@@ -915,8 +1267,8 @@
       await detachRoom();
       await state.supabase.auth.signOut();
       state.session = null;
-      renderTopbar();
-      showLanding(Boolean(state.config && state.config.configured));
+      window.history.replaceState({}, '', '/');
+      showLanding();
     });
 
     els.createRoomForm.addEventListener('submit', async (e) => {
@@ -1070,7 +1422,8 @@
     }
 
     if (!state.config || !state.config.configured) {
-      showLanding(false);
+      if (window.location.pathname === '/login') showLogin();
+      else showLanding();
       return;
     }
 
@@ -1094,8 +1447,8 @@
         if (!state.room) restoreActiveRoomOrHub();
       } else if (event === 'SIGNED_OUT') {
         detachRoom().then(() => {
-          renderTopbar();
-          showLanding(true);
+          window.history.replaceState({}, '', '/');
+          showLanding();
         });
       }
     });
@@ -1103,7 +1456,8 @@
     const { data, error } = await state.supabase.auth.getSession();
     if (error) {
       showToast(error.message, 'error');
-      showLanding(true);
+      if (window.location.pathname === '/login') showLogin();
+      else showLanding();
       return;
     }
 
@@ -1111,8 +1465,10 @@
     renderTopbar();
     if (state.session) {
       await restoreActiveRoomOrHub();
+    } else if (window.location.pathname === '/login') {
+      showLogin();
     } else {
-      showLanding(true);
+      showLanding();
     }
   }
 

@@ -12,8 +12,11 @@ import (
 )
 
 func testHandler() *Handler {
-	// We only need embedded static FS in main; handler tests using real assets are checked via embed in root or mock FS.
-	return &Handler{}
+	return &Handler{
+		assets: fstest.MapFS{
+			"public/index.html": {Data: []byte("<!DOCTYPE html><title>રમો</title>")},
+		},
+	}
 }
 
 func TestConfigAndQuestionsEndpoints(t *testing.T) {
@@ -95,6 +98,28 @@ func TestConfigUnconfiguredWhenMissingEnv(t *testing.T) {
 	}
 	if cfg.Configured {
 		t.Fatalf("expected Configured=false when env vars are unset")
+	}
+}
+
+func TestIndexAndLoginRoutes(t *testing.T) {
+	mux := http.NewServeMux()
+	h := testHandler()
+	h.RegisterRoutes(mux)
+
+	for _, tc := range []struct {
+		path string
+		want int
+	}{
+		{path: "/", want: http.StatusOK},
+		{path: "/login", want: http.StatusOK},
+		{path: "/does-not-exist", want: http.StatusNotFound},
+	} {
+		req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != tc.want {
+			t.Errorf("GET %s status = %d, want %d", tc.path, rec.Code, tc.want)
+		}
 	}
 }
 

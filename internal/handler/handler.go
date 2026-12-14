@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"embed"
 	"encoding/json"
 	"io/fs"
 	"net/http"
@@ -12,10 +11,10 @@ import (
 )
 
 type Handler struct {
-	assets embed.FS
+	assets fs.ReadFileFS
 }
 
-func New(assets embed.FS) *Handler {
+func New(assets fs.ReadFileFS) *Handler {
 	return &Handler{assets: assets}
 }
 
@@ -24,6 +23,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(publicFS))))
 
 	mux.HandleFunc("/", h.handleIndex)
+	mux.HandleFunc("/login", h.handleIndex)
 	mux.HandleFunc("/styles.css", h.handleAsset("public/styles.css", "text/css; charset=utf-8"))
 	mux.HandleFunc("/app.js", h.handleAsset("public/app.js", "application/javascript; charset=utf-8"))
 	mux.HandleFunc("/favicon.ico", h.handleAsset("public/favicon.svg", "image/svg+xml"))
@@ -34,7 +34,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 }
 
 func (h *Handler) handleIndex(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
+	if r.URL.Path != "/" && r.URL.Path != "/login" {
 		http.NotFound(w, r)
 		return
 	}
