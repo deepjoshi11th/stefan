@@ -1,7 +1,43 @@
 (() => {
   'use strict';
 
-  const SAMPLE_PLAYERS = ['Aarav', 'Diya', 'Kabir', 'Meera', 'Rohan', 'Tara'];
+  const PREVIEW_SCENES = [
+    {
+      player: 'Aarav',
+      reply1: '“Tried to pay a parking ticket in crypto and argued with the meter.”',
+      author1: 'Diya',
+      reply2: '“Ordered 40 samosas to a library study room at 1:45 AM.”',
+      author2: 'Kabir',
+    },
+    {
+      player: 'Diya',
+      reply1: '“Buys a neon pink golf cart just for grocery runs.”',
+      author1: 'Meera',
+      reply2: '“Hires a personal hype-man to introduce them at brunch.”',
+      author2: 'Rohan',
+    },
+    {
+      player: 'Kabir',
+      reply1: '“Caution: Will turn a 5-minute story into a 45-minute TED Talk.”',
+      author1: 'Tara',
+      reply2: '“Do not ask about their spreadsheet for rating airport lounges.”',
+      author2: 'Aarav',
+    },
+    {
+      player: 'Meera',
+      reply1: '“‘Can dogs recognize when you’re pretending to throw the ball?’”',
+      author1: 'Rohan',
+      reply2: '“‘How many pillows is legally too many for one couch?’”',
+      author2: 'Diya',
+    },
+    {
+      player: 'Rohan',
+      reply1: '“Sent a 4-minute voice note that was just crunching chips.”',
+      author1: 'Kabir',
+      reply2: '“Replied ‘k’ to someone’s 6-paragraph life update.”',
+      author2: 'Tara',
+    },
+  ];
 
   const state = {
     config: null,
@@ -17,6 +53,9 @@
     channel: null,
     lastBallotKey: '',
     restoreInFlight: null,
+    landingAnimated: false,
+    isDealing: false,
+    mm: null,
   };
 
   const STORAGE_ROOM_KEY = 'psych_active_room_id';
@@ -37,13 +76,15 @@
     viewLobbyHub: document.getElementById('view-lobby-hub'),
     viewRoom: document.getElementById('view-room'),
 
+    previewCard: document.getElementById('preview-card'),
     previewTargetName: document.getElementById('preview-target-name'),
     previewQuestion: document.getElementById('preview-question'),
+    previewReply1: document.getElementById('preview-reply-1'),
+    previewAuthor1: document.getElementById('preview-author-1'),
+    previewReply2: document.getElementById('preview-reply-2'),
+    previewAuthor2: document.getElementById('preview-author-2'),
     shufflePreviewBtn: document.getElementById('shuffle-preview-btn'),
-    landingQuestionList: document.getElementById('landing-question-list'),
-
-    authCardReady: document.getElementById('auth-card-ready'),
-    authCardSetup: document.getElementById('auth-card-setup'),
+    authOfflineNote: document.getElementById('auth-offline-note'),
 
     googleAuthBtn: document.getElementById('google-auth-btn'),
     tabSignin: document.getElementById('tab-signin'),
@@ -120,6 +161,10 @@
     rosterList: document.getElementById('roster-list'),
     leaveRoomBtn: document.getElementById('leave-room-btn'),
   };
+
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
 
   function showToast(message, type = 'info') {
     if (!message) {
@@ -210,44 +255,112 @@
   function renderLandingPreview() {
     if (!state.questions.length) return;
     const q = state.questions[state.previewIndex % state.questions.length];
-    const playerName = SAMPLE_PLAYERS[state.previewIndex % SAMPLE_PLAYERS.length];
-    els.previewTargetName.textContent = playerName;
-    renderFormattedQuestion(els.previewQuestion, q.prompt, playerName);
+    const scene = PREVIEW_SCENES[state.previewIndex % PREVIEW_SCENES.length];
+    els.previewTargetName.textContent = scene.player;
+    renderFormattedQuestion(els.previewQuestion, q.prompt, scene.player);
+    els.previewReply1.textContent = scene.reply1;
+    els.previewAuthor1.textContent = scene.author1;
+    els.previewReply2.textContent = scene.reply2;
+    els.previewAuthor2.textContent = scene.author2;
   }
 
-  function renderLandingDeck() {
-    els.landingQuestionList.innerHTML = '';
-    state.questions.forEach((q, i) => {
-      const li = document.createElement('li');
-      li.className = 'deck-item';
+  function animateLandingEntrance() {
+    if (state.landingAnimated || typeof window.gsap === 'undefined') return;
+    state.landingAnimated = true;
 
-      const num = document.createElement('span');
-      num.className = 'deck-num';
-      num.textContent = String(i + 1).padStart(2, '0');
-      li.appendChild(num);
+    if (state.mm) state.mm.revert();
+    state.mm = window.gsap.matchMedia();
+    state.mm.add(
+      {
+        reduceMotion: '(prefers-reduced-motion: reduce)',
+      },
+      (context) => {
+        if (context.conditions.reduceMotion) return;
 
-      const text = document.createElement('span');
-      text.className = 'deck-text';
-      const parts = q.prompt.split('{player}');
-      parts.forEach((part, idx) => {
-        text.appendChild(document.createTextNode(part));
-        if (idx < parts.length - 1) {
-          const strong = document.createElement('strong');
-          strong.textContent = '{player}';
-          text.appendChild(strong);
-        }
-      });
-      li.appendChild(text);
-      els.landingQuestionList.appendChild(li);
+        const tl = window.gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.from('.gsap-hero-item', {
+          y: 22,
+          autoAlpha: 0,
+          duration: 0.55,
+          stagger: 0.08,
+          clearProps: 'transform',
+        })
+          .from(
+            '.stack-ghost-1, .stack-ghost-2',
+            {
+              scale: 0.96,
+              autoAlpha: 0,
+              duration: 0.45,
+              stagger: 0.06,
+              clearProps: 'transform',
+            },
+            '<0.15'
+          )
+          .from(
+            '.gsap-auth-card',
+            {
+              y: 24,
+              autoAlpha: 0,
+              duration: 0.55,
+              clearProps: 'transform',
+            },
+            '<0.08'
+          );
+      }
+    );
+  }
+
+  function dealNextPreviewCard() {
+    if (!state.questions.length || state.isDealing) return;
+
+    if (typeof window.gsap === 'undefined' || prefersReducedMotion()) {
+      state.previewIndex = (state.previewIndex + 1) % state.questions.length;
+      renderLandingPreview();
+      return;
+    }
+
+    state.isDealing = true;
+    const tl = window.gsap.timeline({
+      overwrite: 'auto',
+      onComplete: () => {
+        state.isDealing = false;
+      },
     });
+
+    tl.to(els.previewCard, {
+      x: -22,
+      y: -8,
+      rotation: -2.2,
+      autoAlpha: 0,
+      duration: 0.18,
+      ease: 'power2.in',
+      onComplete: () => {
+        state.previewIndex = (state.previewIndex + 1) % state.questions.length;
+        renderLandingPreview();
+      },
+    }).fromTo(
+      els.previewCard,
+      { x: 24, y: 12, rotation: 2.2, autoAlpha: 0, scale: 0.98 },
+      {
+        x: 0,
+        y: 0,
+        rotation: 0,
+        autoAlpha: 1,
+        scale: 1,
+        duration: 0.34,
+        ease: 'back.out(1.4)',
+        clearProps: 'transform',
+      }
+    );
   }
 
   function showLanding(configured) {
     renderLandingPreview();
-    renderLandingDeck();
-    els.authCardReady.classList.toggle('hidden', !configured);
-    els.authCardSetup.classList.toggle('hidden', configured);
+    els.authOfflineNote.classList.toggle('hidden', configured);
+    els.googleAuthBtn.disabled = !configured;
+    els.authSubmitBtn.disabled = !configured;
     showView(els.viewLanding);
+    animateLandingEntrance();
   }
 
   function formatInviteUrl(code) {
@@ -329,6 +442,20 @@
     });
   }
 
+  function animateBallotEntrance(container) {
+    if (typeof window.gsap === 'undefined' || prefersReducedMotion()) return;
+    const cards = container.querySelectorAll('.ballot-card');
+    if (!cards.length) return;
+    window.gsap.from(cards, {
+      y: 12,
+      autoAlpha: 0,
+      duration: 0.32,
+      stagger: 0.05,
+      ease: 'power2.out',
+      clearProps: 'transform',
+    });
+  }
+
   function renderBallot() {
     if (!state.room) return;
     if (state.room.status === 'voting') {
@@ -367,6 +494,7 @@
 
         els.ballotList.appendChild(btn);
       });
+      animateBallotEntrance(els.ballotList);
     } else if (state.room.status === 'reveal') {
       els.revealList.innerHTML = '';
       const topVotes = state.ballot.reduce((max, item) => Math.max(max, Number(item.vote_count || 0)), 0);
@@ -399,6 +527,7 @@
         card.appendChild(metaDiv);
         els.revealList.appendChild(card);
       });
+      animateBallotEntrance(els.revealList);
     }
   }
 
@@ -495,7 +624,7 @@
       els.nextRoundBtn.textContent =
         room.current_round >= room.total_rounds
           ? 'View Final Standings'
-          : `Start Round ${room.current_round + 1} of ${room.total_rounds}`;
+          : `Next Round (${room.current_round + 1} / ${room.total_rounds})`;
       renderBallot();
       return;
     }
@@ -710,11 +839,7 @@
   }
 
   function wireEvents() {
-    els.shufflePreviewBtn.addEventListener('click', () => {
-      if (!state.questions.length) return;
-      state.previewIndex = (state.previewIndex + 1) % state.questions.length;
-      renderLandingPreview();
-    });
+    els.shufflePreviewBtn.addEventListener('click', dealNextPreviewCard);
 
     els.tabSignin.addEventListener('click', () => setAuthMode('signin'));
     els.tabSignup.addEventListener('click', () => setAuthMode('signup'));
